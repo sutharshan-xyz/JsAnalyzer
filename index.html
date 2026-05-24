@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="JsAnalyzer — Advanced client-side JavaScript crawler and endpoint discovery tool.">
+
+  <!-- Security Headers -->
+  <meta http-equiv="X-Content-Type-Options" content="nosniff">
+  <meta http-equiv="X-Frame-Options" content="DENY">
+  <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Permissions-Policy" content="camera=(), microphone=(), geolocation=()">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; connect-src *; img-src 'self' data:; font-src 'self' https://fonts.gstatic.com;">
+
+  <title>JsAnalyzer — JavaScript Crawler &amp; Endpoint Discovery</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="icon" href="favicon.png">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="scanlines"></div>
+  <div class="grid-bg"></div>
+
+  <!-- ── Topbar ── -->
+  <nav class="topbar">
+    <div class="topbar-left">
+      <div class="topbar-logo">
+        <svg class="logo-icon" viewBox="0 0 28 28" fill="none">
+          <rect x="2"  y="2"  width="10" height="10" rx="1" fill="currentColor" opacity="0.95"/>
+          <rect x="16" y="2"  width="10" height="10" rx="1" fill="currentColor" opacity="0.5"/>
+          <rect x="2"  y="16" width="10" height="10" rx="1" fill="currentColor" opacity="0.5"/>
+          <rect x="16" y="16" width="10" height="10" rx="1" fill="currentColor" opacity="0.2"/>
+        </svg>
+        <span class="logo-text">JsAnalyzer</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="nav-status-dot" id="nav-status-dot" title="Idle"></span>
+      <!-- Mode switcher -->
+      <div class="mode-switcher">
+        <button class="mode-btn active" id="modeAnalyzer" data-mode="analyzer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+          JS Analyzer
+        </button>
+        <button class="mode-btn" id="modeProber" data-mode="prober">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+          Path Prober
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="app-layout">
+
+    <!-- ══════════════════════════════════════
+         LEFT PANEL — shared controls
+    ══════════════════════════════════════ -->
+    <aside class="left-panel">
+
+      <!-- Branding -->
+      <div class="hero-block">
+        <div class="hero-tag">// recon tool</div>
+        <h1 class="hero-title">JsAnalyzer</h1>
+        <p class="hero-desc">Extract hidden endpoints, secrets &amp; files from JavaScript.</p>
+      </div>
+
+      <!-- URL Input -->
+      <div class="input-block">
+        <label class="section-label">// target url</label>
+        <div class="url-input-wrap">
+          <svg class="url-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20M12 2a15.3 15.3 0 010 20M12 2a15.3 15.3 0 000 20"/>
+          </svg>
+          <input id="urlInput" type="url" placeholder="https://target.com" autocomplete="off" spellcheck="false" />
+        </div>
+
+        <!-- Analyzer buttons -->
+        <div id="analyzerBtns" class="scan-btn-group">
+          <button id="scanBtn" class="btn-scan btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            Scan Page
+          </button>
+          <button id="fullScanBtn" class="btn-scan btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            Full Scan
+          </button>
+        </div>
+
+        <!-- Prober buttons -->
+        <div id="proberBtns" class="scan-btn-group" style="display:none;">
+          <button id="probeBtn" class="btn-scan btn-primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/><path d="M9 10a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/></svg>
+            Start Probing
+          </button>
+        </div>
+
+        <!-- Stop button (shared) -->
+        <button id="stopScanBtn" class="btn-scan btn-stop" style="display:none;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          Stop
+        </button>
+
+        <!-- Proxy select -->
+        <div class="options-row">
+          <label class="section-label" style="flex-shrink:0;">// proxy</label>
+          <select id="proxySelect" class="small-select">
+            <option value="corsproxy">corsproxy.io</option>
+            <option value="allorigins">allorigins.win</option>
+            <option value="none">Direct (no proxy)</option>
+          </select>
+        </div>
+
+        <!-- Progress bar -->
+        <div id="progress-container" class="progress-block" style="display:none;">
+          <div class="progress-header">
+            <span id="progress-percent" class="progress-pct">0%</span>
+            <span id="pending-count" class="progress-pending">–</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-bar" class="progress-fill"></div>
+          </div>
+          <div class="status-line">
+            <span class="status-cursor">›</span>
+            <span class="status-text" id="status-text">Ready</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Analyzer Stats (shown in analyzer mode) ── -->
+      <div id="analyzerStats" class="stats-block">
+        <div class="section-label">// scan metrics</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-num" id="stat-scanned">0</span>
+            <span class="stat-key">scanned</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-blue" id="stat-endpoints">0</span>
+            <span class="stat-key">endpoints</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-red" id="stat-secrets">0</span>
+            <span class="stat-key">secrets</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-green" id="stat-files">0</span>
+            <span class="stat-key">files</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-yellow" id="stat-parameters">0</span>
+            <span class="stat-key">params</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Prober Stats (shown in prober mode) ── -->
+      <div id="proberStats" class="stats-block" style="display:none;">
+        <div class="section-label">// probe metrics</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-num accent-purple" id="stat-probed">0</span>
+            <span class="stat-key">probed</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-green" id="stat-found">0</span>
+            <span class="stat-key">found</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num accent-red" id="stat-errors">0</span>
+            <span class="stat-key">errors</span>
+          </div>
+        </div>
+        <div class="probe-legend">
+          <span class="legend-dot dot-200"></span><span>200 OK</span>
+          <span class="legend-dot dot-301"></span><span>3xx</span>
+          <span class="legend-dot dot-403"></span><span>403/401</span>
+          <span class="legend-dot dot-500"></span><span>5xx</span>
+        </div>
+      </div>
+
+      <!-- ── Export (analyzer mode) ── -->
+      <div id="actions" class="export-block" style="display:none;">
+        <div class="section-label">// export results</div>
+        <div class="export-grid">
+          <button id="exportTxt"  class="btn-export" title="Plain text — one URL per line">.txt</button>
+          <button id="exportJson" class="btn-export" title="JSON — type + url pairs">.json</button>
+          <button id="exportCsv"  class="btn-export" title="CSV — type, url, source">.csv</button>
+          <button id="exportMd"   class="btn-export" title="Markdown report">.md</button>
+        </div>
+      </div>
+
+      <!-- ── Prober Export ── -->
+      <div id="proberActions" class="export-block" style="display:none;">
+        <div class="section-label">// export paths</div>
+        <div class="export-grid">
+          <button id="exportProberTxt"  class="btn-export">.txt</button>
+          <button id="exportProberJson" class="btn-export">.json</button>
+        </div>
+      </div>
+
+    </aside>
+
+    <!-- ══════════════════════════════════════
+         RIGHT PANEL — results area
+    ══════════════════════════════════════ -->
+    <section class="right-panel">
+
+      <!-- ── Analyzer panel ── -->
+      <div id="analyzerPanel">
+        <!-- Filter bar -->
+        <div id="filter-section" class="filter-bar" style="display:none;">
+          <div class="filter-search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="filter-icon"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input id="filterInput" class="filter-input" placeholder="filter results..." spellcheck="false" />
+          </div>
+          <div class="tab-row">
+            <button class="tab-btn active" data-tab="all">all</button>
+            <button class="tab-btn" data-tab="endpoints">endpoints</button>
+            <button class="tab-btn" data-tab="parameters">params</button>
+            <button class="tab-btn" data-tab="secrets">secrets</button>
+            <button class="tab-btn" data-tab="files">files</button>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="empty-state" id="empty-state">
+          <div class="empty-grid">
+            <span></span><span></span><span></span>
+            <span></span><span class="empty-center">JS</span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <p class="empty-title">JS Analyzer</p>
+          <p class="empty-sub">Enter a URL and press <strong>Scan Page</strong> or <strong>Full Scan</strong>.<br>Results are live — click any URL to open it.</p>
+        </div>
+
+        <div class="results-area" id="results-container" style="display:none;">
+          <div id="results" class="results-grid"></div>
+        </div>
+      </div>
+
+      <!-- ── Prober panel ── -->
+      <div id="proberPanel" style="display:none;">
+
+        <!-- Prober empty state -->
+        <div class="empty-state" id="prober-empty-state">
+          <div class="empty-grid">
+            <span></span><span></span><span></span>
+            <span></span><span class="empty-center">P</span><span></span>
+            <span></span><span></span><span></span>
+          </div>
+          <p class="empty-title">Path Prober</p>
+          <p class="empty-sub">Probes <strong>100+ sensitive paths</strong> on the target and reports live responses.<br>Enter a URL and press <strong>Start Probing</strong>.</p>
+        </div>
+
+        <!-- Prober results table -->
+        <div id="prober-results-area" class="prober-results-area" style="display:none;">
+          <div class="prober-toolbar">
+            <div class="filter-search-wrap" style="max-width:320px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="filter-icon"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+              <input id="proberFilterInput" class="filter-input" placeholder="filter paths..." spellcheck="false" />
+            </div>
+            <div class="prober-status-pills" id="prober-status-pills">
+              <button class="pill active" data-status="all">All</button>
+              <button class="pill" data-status="2xx">2xx</button>
+              <button class="pill" data-status="3xx">3xx</button>
+              <button class="pill" data-status="4xx">4xx</button>
+              <button class="pill" data-status="5xx">5xx</button>
+            </div>
+          </div>
+          <div class="prober-table-wrap">
+            <table class="prober-table">
+              <thead>
+                <tr>
+                  <th class="col-status">Status</th>
+                  <th class="col-path">Path</th>
+                  <th class="col-url">Full URL</th>
+                  <th class="col-ct">Content-Type</th>
+                  <th class="col-action">Open</th>
+                </tr>
+              </thead>
+              <tbody id="prober-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
